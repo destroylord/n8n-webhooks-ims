@@ -1,0 +1,376 @@
+{
+  "id": "erpWaSendSub0001",
+  "name": "90 Kirim WA (sub-workflow)",
+  "description": "Satu-satunya tempat yang tahu penyedia WhatsApp. Dipanggil oleh workflow grup.",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Sub-workflow kirim WhatsApp\nInput per item: `to`, `text`, `topic`, `eventId`, `audience`, `role`, `action` (send|skip).\nPenyedia dipilih dengan env `WA_PROVIDER` = `waha` | `meta` | `dryrun`.\nGanti penyedia cukup di sini; workflow lain tidak berubah.\nSetiap item dicatat di `automation.message_log` (nomor tersamar, tanpa teks).",
+        "width": 560,
+        "height": 220
+      },
+      "id": "9c1f8c46-6a79-485e-a8de-2206f16e7b5c",
+      "name": "Catatan",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "bef27cb7-df05-48f5-ae7c-4e430c350732",
+      "name": "Pesan",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== helper bersama (src/lib/helpers.js), dibangkitkan otomatis =====\n// Helper bersama untuk node Code n8n.\n// File ini disisipkan apa adanya ke setiap node \"Compose\" dan node lain yang\n// membutuhkannya oleh scripts/build-workflows.ts. Tulis sebagai JavaScript\n// murni tanpa import/export dan tanpa dependensi.\n\nconst COMPANY = 'CV Inti Multi Solusi';\n\nconst BULAN = [\n  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',\n  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',\n];\n\n/**\n * Integer sen rupiah -> \"Rp1.500.000\" (atau \"Rp1.500.000,50\" bila ada sen).\n * Tanpa float: diproses sebagai string digit.\n */\nfunction rupiah(sen) {\n  if (sen === null || sen === undefined || sen === '') return '-';\n  let s;\n  if (typeof sen === 'bigint') s = sen.toString();\n  else if (typeof sen === 'number' && Number.isInteger(sen)) s = BigInt(sen).toString();\n  else if (typeof sen === 'string' && /^-?\\d+$/.test(sen.trim())) s = sen.trim();\n  else return '-';\n  let neg = false;\n  if (s.startsWith('-')) { neg = true; s = s.slice(1); }\n  s = s.replace(/^0+(?=\\d)/, '').padStart(3, '0');\n  const whole = s.slice(0, -2).replace(/^0+(?=\\d)/, '');\n  const cents = s.slice(-2);\n  const grouped = whole.replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');\n  const isZero = /^0+$/.test(whole) && cents === '00';\n  return (neg && !isZero ? '-' : '') + 'Rp' + grouped + (cents === '00' ? '' : ',' + cents);\n}\n\n/** \"2026-12-11\" -> \"11 Desember 2026\". Tanggal bisnis: dibaca apa adanya (Asia/Jakarta). */\nfunction tanggal(ymd) {\n  if (!ymd) return '-';\n  const m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(String(ymd));\n  if (!m) return String(ymd);\n  // Timestamp lengkap (ada jam) dikonversi ke Asia/Jakarta dulu.\n  if (String(ymd).length > 10 && /T/.test(String(ymd))) return tanggalWaktu(ymd, false);\n  return `${Number(m[3])} ${BULAN[Number(m[2]) - 1]} ${m[1]}`;\n}\n\n/** ISO timestamp -> \"11 Desember 2026 10.00 WIB\" dalam zona Asia/Jakarta. */\nfunction tanggalWaktu(iso, withTime = true) {\n  if (!iso) return '-';\n  const dt = new Date(iso);\n  if (Number.isNaN(dt.getTime())) return String(iso);\n  const parts = {};\n  for (const p of new Intl.DateTimeFormat('en-GB', {\n    timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit',\n    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',\n  }).formatToParts(dt)) parts[p.type] = p.value;\n  const d = `${Number(parts.day)} ${BULAN[Number(parts.month) - 1]} ${parts.year}`;\n  return withTime ? `${d} ${parts.hour}.${parts.minute} WIB` : d;\n}\n\n/** Nomor Indonesia -> \"62…\" (hanya digit). Null bila tidak valid. */\nfunction normalizePhone(raw) {\n  if (raw === null || raw === undefined) return null;\n  let s = String(raw).trim();\n  if (!s) return null;\n  s = s.replace(/[^\\d+]/g, '');\n  if (s.startsWith('+')) s = s.slice(1);\n  s = s.replace(/\\D/g, '');\n  if (s.startsWith('0062')) s = s.slice(2);\n  if (s.startsWith('0')) s = '62' + s.slice(1);\n  else if (s.startsWith('8')) s = '62' + s;\n  if (!/^62\\d{8,13}$/.test(s)) return null;\n  return s;\n}\n\n/** \"6281234567890\" -> \"62812*****890\" untuk log audit. */\nfunction maskPhone(p) {\n  if (!p) return null;\n  const s = String(p);\n  if (s.length <= 7) return s.replace(/\\d/g, '*');\n  return s.slice(0, 5) + '*'.repeat(s.length - 8) + s.slice(-3);\n}\n\n/** Sapaan aman: \"Bapak/Ibu PT Maju\" -> dipakai di awal pesan pelanggan. */\nfunction sapa(name) {\n  return name ? `Yth. ${name},` : 'Yth. Bapak/Ibu,';\n}\n\n/** Gabung baris, buang baris kosong berlebih (null/undefined/false dilewati). */\nfunction lines(...xs) {\n  return xs.filter((x) => x !== null && x !== undefined && x !== false).join('\\n').replace(/\\n{3,}/g, '\\n\\n').trim();\n}\n\n/** Nomor WA pelanggan: utamakan whatsapp, lalu phone. */\nfunction waNumber(c) {\n  if (!c) return null;\n  return c.whatsapp || c.phone || null;\n}\n\nfunction hari(n) {\n  const x = Number(n);\n  return Number.isFinite(x) ? `${Math.abs(x)} hari` : '-';\n}\n\nconst PENUTUP = `Terima kasih.\\n${COMPANY}`;\n\n// ===== akhir helper =====\n\n// Node \"Siapkan\" (workflow 90 Kirim WA). Satu-satunya tempat yang tahu penyedia WA.\n// WA_PROVIDER: waha | meta | dryrun (bawaan dryrun = tidak benar-benar mengirim).\nconst provider = String($env.WA_PROVIDER || 'dryrun').toLowerCase();\nconst wahaUrl = String($env.WAHA_URL || 'http://waha:3000').replace(/\\/+$/, '');\nconst wahaSession = $env.WAHA_SESSION || 'default';\nconst metaVersion = $env.META_GRAPH_VERSION || 'v21.0';\nconst metaPhoneId = $env.META_PHONE_NUMBER_ID || '';\n\nreturn $input.all().map(({ json: m }) => {\n  const to = normalizePhone(m.to);\n  const base = {\n    _prepared: true,\n    topic: m.topic || 'unknown', eventId: m.eventId || 'unknown', audience: m.audience || 'staff',\n    role: m.role || null, masked: maskPhone(to), provider, text: m.text || '',\n  };\n  if (m.action === 'skip') return { json: { ...base, route: 'skip', status: m.skipReason || 'skipped_disabled' } };\n  if (!to) return { json: { ...base, route: 'skip', status: 'skipped_no_number' } };\n  if (!base.text) return { json: { ...base, route: 'skip', status: 'skipped_empty_text' } };\n  if (provider === 'waha') {\n    return { json: { ...base, route: 'waha', endpoint: wahaUrl + '/api/sendText',\n      body: { session: wahaSession, chatId: to + '@c.us', text: base.text, linkPreview: true } } };\n  }\n  if (provider === 'meta') {\n    return { json: { ...base, route: 'meta', endpoint: `https://graph.facebook.com/${metaVersion}/${metaPhoneId}/messages`,\n      body: { messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'text', text: { preview_url: true, body: base.text } } } };\n  }\n  return { json: { ...base, route: 'dryrun', status: 'dry_run' } };\n});\n"
+      },
+      "id": "8f5b8f30-8219-4bb7-ac85-80351c157cd0",
+      "name": "Siapkan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "546ec40a-39ad-4bae-ae96-cde571cfd9f6",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "waha",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "waha"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cdbff746-8f35-4da3-adda-0f6b0f5def64",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "meta",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "meta"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "722cae1a-11c2-48bc-a532-2500de60fa7d",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "dryrun",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "dryrun"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b2ba4329-efc5-4706-aae2-b39b0b8521f3",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "skip",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "skip"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7b510ec5-e92e-4490-a60a-aae64065a2d9",
+      "name": "Penyedia",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.endpoint }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "69c18c1b-948e-48a7-a9af-3bc093b166d0",
+      "name": "WAHA sendText",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        -200
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "credWahaApiKey01",
+          "name": "WAHA API Key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.endpoint }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "436ccdf4-9827-4797-a2ab-ac607282c39d",
+      "name": "Meta Cloud API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        -40
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "credMetaWaToken1",
+          "name": "Meta WhatsApp Token"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Node \"Hasil kirim\" (workflow 90 Kirim WA), mode \"Run Once for Each Item\".\n// Menyatukan hasil semua cabang menjadi satu baris log audit (tanpa teks pesan, nomor tersamar).\n// Bentuk input:\n//  - cabang dryrun/skip: item \"Siapkan\" apa adanya (_prepared + status)\n//  - HTTP sukses: respons penyedia\n//  - HTTP gagal (error output): item input + properti `error`\nconst p = $json._prepared ? $json : $('Siapkan').item.json;\nlet status;\nlet messageId = null;\nlet error = null;\nif ($json.error) {\n  status = 'failed';\n  const e = $json.error;\n  error = String((e && (e.message || e.description)) || JSON.stringify(e)).slice(0, 500);\n} else if ($json._prepared) {\n  status = $json.status || 'failed';\n  if (!$json.status) error = 'tidak ada respons penyedia';\n} else {\n  status = 'sent';\n  const r = $json;\n  messageId = (r.messages && r.messages[0] && r.messages[0].id)\n    || (r.id && (r.id._serialized || r.id.id || (typeof r.id === 'string' ? r.id : null)))\n    || (r.key && r.key.id) || null;\n}\nreturn {\n  json: {\n    topic: p.topic, event_id: p.eventId, audience: p.audience, recipient_role: p.role,\n    recipient_masked: p.masked, provider: p.provider, status,\n    provider_message_id: messageId ? String(messageId).slice(0, 200) : null, error,\n  },\n};\n"
+      },
+      "id": "61decba8-3d40-4222-ab10-33f56cadb2f5",
+      "name": "Hasil kirim",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO automation.message_log\n  (topic, event_id, audience, recipient_role, recipient_masked, provider, status, provider_message_id, error)\nVALUES ($1, $2, $3, NULLIF($4, ''), NULLIF($5, ''), $6, $7, NULLIF($8, ''), NULLIF($9, ''))\nRETURNING id, status;",
+        "options": {
+          "queryReplacement": "={{ [$json.topic, $json.event_id, $json.audience, $json.recipient_role || '', $json.recipient_masked || '', $json.provider, $json.status, $json.provider_message_id || '', $json.error || ''] }}"
+        }
+      },
+      "id": "28199fea-8b06-4c99-a5aa-0623c29b54e0",
+      "name": "Catat audit",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1180,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "credAutomationDb",
+          "name": "Automation DB (Postgres)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Pesan": {
+      "main": [
+        [
+          {
+            "node": "Siapkan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Siapkan": {
+      "main": [
+        [
+          {
+            "node": "Penyedia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Penyedia": {
+      "main": [
+        [
+          {
+            "node": "WAHA sendText",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Meta Cloud API",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hasil kirim",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hasil kirim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WAHA sendText": {
+      "main": [
+        [
+          {
+            "node": "Hasil kirim",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hasil kirim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meta Cloud API": {
+      "main": [
+        [
+          {
+            "node": "Hasil kirim",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hasil kirim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hasil kirim": {
+      "main": [
+        [
+          {
+            "node": "Catat audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

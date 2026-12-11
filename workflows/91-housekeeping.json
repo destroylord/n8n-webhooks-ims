@@ -1,0 +1,71 @@
+{
+  "id": "erpHousekeeping1",
+  "name": "91 Housekeeping (bersihkan dedup & log)",
+  "description": "Hapus id event > 7 hari dan log audit > 365 hari.",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 2 * * *"
+            }
+          ]
+        }
+      },
+      "id": "0634e569-cd18-4db8-a0cd-0aabf6a0d7e4",
+      "name": "Setiap hari 02.00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH a AS (DELETE FROM automation.processed_events WHERE received_at < now() - interval '7 days' RETURNING 1),\n     b AS (DELETE FROM automation.message_log WHERE created_at < now() - interval '365 days' RETURNING 1)\nSELECT (SELECT count(*) FROM a) AS events_deleted, (SELECT count(*) FROM b) AS logs_deleted;",
+        "options": {}
+      },
+      "id": "47b92c54-7027-40a4-ac66-adcaf51bc8ce",
+      "name": "Bersihkan data lama",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "credAutomationDb",
+          "name": "Automation DB (Postgres)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Setiap hari 02.00": {
+      "main": [
+        [
+          {
+            "node": "Bersihkan data lama",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

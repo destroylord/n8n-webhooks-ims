@@ -1,0 +1,15 @@
+# Uji coba lokal tanpa domain/HTTPS:
+#   docker compose -f docker-compose.yml -f compose.local.yml up -d
+# n8n di http://localhost:5678, webhook: http://localhost:5678/webhook/erp-events
+services:
+  n8n:
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      N8N_HOST: localhost
+      N8N_PROTOCOL: http
+      N8N_WEBHOOK_URL: http://localhost:5678/
+      N8N_SECURE_COOKIE: "false"
+      N8N_PROXY_HOPS: 0
+  caddy:
+    profiles: ["disabled"]

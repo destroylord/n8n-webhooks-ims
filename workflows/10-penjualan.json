@@ -1,0 +1,591 @@
+{
+  "id": "erpGroupSales001",
+  "name": "10 Penjualan (prospek & SPH)",
+  "description": "Dipanggil oleh 00 ERP Ingress. Satu node Compose per topik; penerima & sakelar dari tabel automation.*",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "09cb1129-468a-403d-a115-c23605b27299",
+      "name": "Event",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT\n  COALESCE((SELECT json_agg(json_build_object('role', role, 'name', name, 'phone', phone))\n            FROM automation.recipients WHERE active), '[]'::json) AS recipients,\n  COALESCE((SELECT json_object_agg(key, enabled) FROM automation.notification_settings), '{}'::json) AS settings;",
+        "options": {}
+      },
+      "id": "538de9b6-7773-4c79-a8eb-85bbde0836fb",
+      "name": "Muat konfigurasi",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "credAutomationDb",
+          "name": "Automation DB (Postgres)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "155a298c-6b2d-4efd-a8db-ecc2b66e0e48",
+                    "leftValue": "={{ $('Event').first().json.topic }}",
+                    "rightValue": "lead.created",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "lead.created"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "64793785-4863-4bcb-ae64-bc65a32d1697",
+                    "leftValue": "={{ $('Event').first().json.topic }}",
+                    "rightValue": "lead.follow_up_due",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "lead.follow_up_due"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "3b1062c1-a290-45f9-a3f3-0b9f30391ae5",
+                    "leftValue": "={{ $('Event').first().json.topic }}",
+                    "rightValue": "quotation.submitted",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "quotation.submitted"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "324fe6e3-c7a7-4e02-a89a-cf6bb0ed9ade",
+                    "leftValue": "={{ $('Event').first().json.topic }}",
+                    "rightValue": "quotation.approved",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "quotation.approved"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "3f05c24c-1869-4f93-a2e5-8564d214c27f",
+                    "leftValue": "={{ $('Event').first().json.topic }}",
+                    "rightValue": "quotation.lost",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "quotation.lost"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b8ec10a8-c336-4372-a0f8-38930925236b",
+                    "leftValue": "={{ $('Event').first().json.topic }}",
+                    "rightValue": "quotation.won",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "quotation.won"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "e016f6c4-c1ca-4ed3-a2f5-3ee2846e81d6",
+                    "leftValue": "={{ $('Event').first().json.topic }}",
+                    "rightValue": "quotation.sent",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "quotation.sent"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "4f282632-a498-462d-a948-75dc95aedc12",
+                    "leftValue": "={{ $('Event').first().json.topic }}",
+                    "rightValue": "quotation.follow_up_due",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "quotation.follow_up_due"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "41d0012e-dbaf-4242-aecd-2970deab1bd3",
+      "name": "Pilih topik",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== helper bersama (src/lib/helpers.js), dibangkitkan otomatis =====\n// Helper bersama untuk node Code n8n.\n// File ini disisipkan apa adanya ke setiap node \"Compose\" dan node lain yang\n// membutuhkannya oleh scripts/build-workflows.ts. Tulis sebagai JavaScript\n// murni tanpa import/export dan tanpa dependensi.\n\nconst COMPANY = 'CV Inti Multi Solusi';\n\nconst BULAN = [\n  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',\n  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',\n];\n\n/**\n * Integer sen rupiah -> \"Rp1.500.000\" (atau \"Rp1.500.000,50\" bila ada sen).\n * Tanpa float: diproses sebagai string digit.\n */\nfunction rupiah(sen) {\n  if (sen === null || sen === undefined || sen === '') return '-';\n  let s;\n  if (typeof sen === 'bigint') s = sen.toString();\n  else if (typeof sen === 'number' && Number.isInteger(sen)) s = BigInt(sen).toString();\n  else if (typeof sen === 'string' && /^-?\\d+$/.test(sen.trim())) s = sen.trim();\n  else return '-';\n  let neg = false;\n  if (s.startsWith('-')) { neg = true; s = s.slice(1); }\n  s = s.replace(/^0+(?=\\d)/, '').padStart(3, '0');\n  const whole = s.slice(0, -2).replace(/^0+(?=\\d)/, '');\n  const cents = s.slice(-2);\n  const grouped = whole.replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');\n  const isZero = /^0+$/.test(whole) && cents === '00';\n  return (neg && !isZero ? '-' : '') + 'Rp' + grouped + (cents === '00' ? '' : ',' + cents);\n}\n\n/** \"2026-12-11\" -> \"11 Desember 2026\". Tanggal bisnis: dibaca apa adanya (Asia/Jakarta). */\nfunction tanggal(ymd) {\n  if (!ymd) return '-';\n  const m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(String(ymd));\n  if (!m) return String(ymd);\n  // Timestamp lengkap (ada jam) dikonversi ke Asia/Jakarta dulu.\n  if (String(ymd).length > 10 && /T/.test(String(ymd))) return tanggalWaktu(ymd, false);\n  return `${Number(m[3])} ${BULAN[Number(m[2]) - 1]} ${m[1]}`;\n}\n\n/** ISO timestamp -> \"11 Desember 2026 10.00 WIB\" dalam zona Asia/Jakarta. */\nfunction tanggalWaktu(iso, withTime = true) {\n  if (!iso) return '-';\n  const dt = new Date(iso);\n  if (Number.isNaN(dt.getTime())) return String(iso);\n  const parts = {};\n  for (const p of new Intl.DateTimeFormat('en-GB', {\n    timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit',\n    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',\n  }).formatToParts(dt)) parts[p.type] = p.value;\n  const d = `${Number(parts.day)} ${BULAN[Number(parts.month) - 1]} ${parts.year}`;\n  return withTime ? `${d} ${parts.hour}.${parts.minute} WIB` : d;\n}\n\n/** Nomor Indonesia -> \"62…\" (hanya digit). Null bila tidak valid. */\nfunction normalizePhone(raw) {\n  if (raw === null || raw === undefined) return null;\n  let s = String(raw).trim();\n  if (!s) return null;\n  s = s.replace(/[^\\d+]/g, '');\n  if (s.startsWith('+')) s = s.slice(1);\n  s = s.replace(/\\D/g, '');\n  if (s.startsWith('0062')) s = s.slice(2);\n  if (s.startsWith('0')) s = '62' + s.slice(1);\n  else if (s.startsWith('8')) s = '62' + s;\n  if (!/^62\\d{8,13}$/.test(s)) return null;\n  return s;\n}\n\n/** \"6281234567890\" -> \"62812*****890\" untuk log audit. */\nfunction maskPhone(p) {\n  if (!p) return null;\n  const s = String(p);\n  if (s.length <= 7) return s.replace(/\\d/g, '*');\n  return s.slice(0, 5) + '*'.repeat(s.length - 8) + s.slice(-3);\n}\n\n/** Sapaan aman: \"Bapak/Ibu PT Maju\" -> dipakai di awal pesan pelanggan. */\nfunction sapa(name) {\n  return name ? `Yth. ${name},` : 'Yth. Bapak/Ibu,';\n}\n\n/** Gabung baris, buang baris kosong berlebih (null/undefined/false dilewati). */\nfunction lines(...xs) {\n  return xs.filter((x) => x !== null && x !== undefined && x !== false).join('\\n').replace(/\\n{3,}/g, '\\n\\n').trim();\n}\n\n/** Nomor WA pelanggan: utamakan whatsapp, lalu phone. */\nfunction waNumber(c) {\n  if (!c) return null;\n  return c.whatsapp || c.phone || null;\n}\n\nfunction hari(n) {\n  const x = Number(n);\n  return Number.isFinite(x) ? `${Math.abs(x)} hari` : '-';\n}\n\nconst PENUTUP = `Terima kasih.\\n${COMPANY}`;\n\n// ===== akhir helper =====\n\n// Node \"Tentukan penerima\" (workflow grup).\n// Input: pesan dari node Compose {audience, setting, role?|phone?, name?, fallbackRole?, text}.\n// Output: satu item per penerima untuk sub-workflow \"90 Kirim WA\".\n// Sakelar mati / tanpa nomor tetap diteruskan (action=skip) supaya tercatat di audit.\nconst cfg = $('Muat konfigurasi').first().json || {};\nconst recipients = Array.isArray(cfg.recipients) ? cfg.recipients : [];\nconst settings = cfg.settings || {};\n\nconst byRole = (role) => recipients\n  .filter((r) => r.role === role)\n  .map((r) => ({ name: r.name, to: normalizePhone(r.phone) }))\n  .filter((r) => r.to);\n\nconst out = [];\nconst seen = new Set();\nfor (const { json: m } of $input.all()) {\n  const base = { topic: m.topic, eventId: m.eventId, audience: m.audience, setting: m.setting, text: m.text };\n  if (settings[m.setting] !== true) {\n    out.push({ json: { ...base, role: m.role || m.fallbackRole || m.audience, action: 'skip', skipReason: 'skipped_disabled' } });\n    continue;\n  }\n  let targets = [];\n  const direct = normalizePhone(m.phone);\n  if (direct) targets = [{ name: m.name || null, to: direct }];\n  else if (m.role) targets = byRole(m.role);\n  else if (m.fallbackRole) targets = byRole(m.fallbackRole);\n  const roleLabel = direct ? (m.audience === 'staff' ? 'owner' : m.audience) : (m.role || m.fallbackRole || m.audience);\n  if (!targets.length) {\n    out.push({ json: { ...base, role: roleLabel, action: 'skip', skipReason: 'skipped_no_number' } });\n    continue;\n  }\n  for (const t of targets) {\n    const key = t.to + '|' + m.text;\n    if (seen.has(key)) continue;\n    seen.add(key);\n    out.push({ json: { ...base, role: roleLabel, name: t.name, to: t.to, action: 'send' } });\n  }\n}\nreturn out;\n"
+      },
+      "id": "6fd95740-0662-4304-a35a-7173d54fd351",
+      "name": "Tentukan penerima",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "erpWaSendSub0001",
+          "mode": "id",
+          "cachedResultName": "90 Kirim WA (sub-workflow)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "e07c7a99-0458-40e3-aef3-eea57c28178a",
+      "name": "Kirim WA",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1180,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== helper bersama (src/lib/helpers.js), dibangkitkan otomatis =====\n// Helper bersama untuk node Code n8n.\n// File ini disisipkan apa adanya ke setiap node \"Compose\" dan node lain yang\n// membutuhkannya oleh scripts/build-workflows.ts. Tulis sebagai JavaScript\n// murni tanpa import/export dan tanpa dependensi.\n\nconst COMPANY = 'CV Inti Multi Solusi';\n\nconst BULAN = [\n  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',\n  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',\n];\n\n/**\n * Integer sen rupiah -> \"Rp1.500.000\" (atau \"Rp1.500.000,50\" bila ada sen).\n * Tanpa float: diproses sebagai string digit.\n */\nfunction rupiah(sen) {\n  if (sen === null || sen === undefined || sen === '') return '-';\n  let s;\n  if (typeof sen === 'bigint') s = sen.toString();\n  else if (typeof sen === 'number' && Number.isInteger(sen)) s = BigInt(sen).toString();\n  else if (typeof sen === 'string' && /^-?\\d+$/.test(sen.trim())) s = sen.trim();\n  else return '-';\n  let neg = false;\n  if (s.startsWith('-')) { neg = true; s = s.slice(1); }\n  s = s.replace(/^0+(?=\\d)/, '').padStart(3, '0');\n  const whole = s.slice(0, -2).replace(/^0+(?=\\d)/, '');\n  const cents = s.slice(-2);\n  const grouped = whole.replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');\n  const isZero = /^0+$/.test(whole) && cents === '00';\n  return (neg && !isZero ? '-' : '') + 'Rp' + grouped + (cents === '00' ? '' : ',' + cents);\n}\n\n/** \"2026-12-11\" -> \"11 Desember 2026\". Tanggal bisnis: dibaca apa adanya (Asia/Jakarta). */\nfunction tanggal(ymd) {\n  if (!ymd) return '-';\n  const m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(String(ymd));\n  if (!m) return String(ymd);\n  // Timestamp lengkap (ada jam) dikonversi ke Asia/Jakarta dulu.\n  if (String(ymd).length > 10 && /T/.test(String(ymd))) return tanggalWaktu(ymd, false);\n  return `${Number(m[3])} ${BULAN[Number(m[2]) - 1]} ${m[1]}`;\n}\n\n/** ISO timestamp -> \"11 Desember 2026 10.00 WIB\" dalam zona Asia/Jakarta. */\nfunction tanggalWaktu(iso, withTime = true) {\n  if (!iso) return '-';\n  const dt = new Date(iso);\n  if (Number.isNaN(dt.getTime())) return String(iso);\n  const parts = {};\n  for (const p of new Intl.DateTimeFormat('en-GB', {\n    timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit',\n    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',\n  }).formatToParts(dt)) parts[p.type] = p.value;\n  const d = `${Number(parts.day)} ${BULAN[Number(parts.month) - 1]} ${parts.year}`;\n  return withTime ? `${d} ${parts.hour}.${parts.minute} WIB` : d;\n}\n\n/** Nomor Indonesia -> \"62…\" (hanya digit). Null bila tidak valid. */\nfunction normalizePhone(raw) {\n  if (raw === null || raw === undefined) return null;\n  let s = String(raw).trim();\n  if (!s) return null;\n  s = s.replace(/[^\\d+]/g, '');\n  if (s.startsWith('+')) s = s.slice(1);\n  s = s.replace(/\\D/g, '');\n  if (s.startsWith('0062')) s = s.slice(2);\n  if (s.startsWith('0')) s = '62' + s.slice(1);\n  else if (s.startsWith('8')) s = '62' + s;\n  if (!/^62\\d{8,13}$/.test(s)) return null;\n  return s;\n}\n\n/** \"6281234567890\" -> \"62812*****890\" untuk log audit. */\nfunction maskPhone(p) {\n  if (!p) return null;\n  const s = String(p);\n  if (s.length <= 7) return s.replace(/\\d/g, '*');\n  return s.slice(0, 5) + '*'.repeat(s.length - 8) + s.slice(-3);\n}\n\n/** Sapaan aman: \"Bapak/Ibu PT Maju\" -> dipakai di awal pesan pelanggan. */\nfunction sapa(name) {\n  return name ? `Yth. ${name},` : 'Yth. Bapak/Ibu,';\n}\n\n/** Gabung baris, buang baris kosong berlebih (null/undefined/false dilewati). */\nfunction lines(...xs) {\n  return xs.filter((x) => x !== null && x !== undefined && x !== false).join('\\n').replace(/\\n{3,}/g, '\\n\\n').trim();\n}\n\n/** Nomor WA pelanggan: utamakan whatsapp, lalu phone. */\nfunction waNumber(c) {\n  if (!c) return null;\n  return c.whatsapp || c.phone || null;\n}\n\nfunction hari(n) {\n  const x = Number(n);\n  return Number.isFinite(x) ? `${Math.abs(x)} hari` : '-';\n}\n\nconst PENUTUP = `Terima kasih.\\n${COMPANY}`;\n\n// ===== akhir helper =====\n\nconst ev = $('Event').first().json;\nconst d = ev.data || {};\nconst messages = (function compose(ev, d) {\n// Prospek baru -> tim Penjualan.\nreturn [{\n  audience: 'staff', setting: 'staff.lead.created', role: 'penjualan',\n  text: lines(\n    `🆕 *Prospek baru* ${d.reference || ''}`.trim(),\n    d.source ? `Sumber: ${d.source}${d.channel ? ' / ' + d.channel : ''}` : null,\n    d.needs ? `Kebutuhan: ${d.needs}` : null,\n    d.createdAt ? `Masuk: ${tanggalWaktu(d.createdAt)}` : null,\n    '',\n    'Silakan tindak lanjuti di ERP.',\n  ),\n}];\n\n})(ev, d) || [];\nreturn messages.filter(Boolean).map((m) => ({ json: { topic: ev.topic, eventId: ev.id, ...m } }));\n"
+      },
+      "id": "555bfe33-93f7-47f9-a037-f4efe3737bc2",
+      "name": "Compose: lead.created",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        -490
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== helper bersama (src/lib/helpers.js), dibangkitkan otomatis =====\n// Helper bersama untuk node Code n8n.\n// File ini disisipkan apa adanya ke setiap node \"Compose\" dan node lain yang\n// membutuhkannya oleh scripts/build-workflows.ts. Tulis sebagai JavaScript\n// murni tanpa import/export dan tanpa dependensi.\n\nconst COMPANY = 'CV Inti Multi Solusi';\n\nconst BULAN = [\n  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',\n  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',\n];\n\n/**\n * Integer sen rupiah -> \"Rp1.500.000\" (atau \"Rp1.500.000,50\" bila ada sen).\n * Tanpa float: diproses sebagai string digit.\n */\nfunction rupiah(sen) {\n  if (sen === null || sen === undefined || sen === '') return '-';\n  let s;\n  if (typeof sen === 'bigint') s = sen.toString();\n  else if (typeof sen === 'number' && Number.isInteger(sen)) s = BigInt(sen).toString();\n  else if (typeof sen === 'string' && /^-?\\d+$/.test(sen.trim())) s = sen.trim();\n  else return '-';\n  let neg = false;\n  if (s.startsWith('-')) { neg = true; s = s.slice(1); }\n  s = s.replace(/^0+(?=\\d)/, '').padStart(3, '0');\n  const whole = s.slice(0, -2).replace(/^0+(?=\\d)/, '');\n  const cents = s.slice(-2);\n  const grouped = whole.replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');\n  const isZero = /^0+$/.test(whole) && cents === '00';\n  return (neg && !isZero ? '-' : '') + 'Rp' + grouped + (cents === '00' ? '' : ',' + cents);\n}\n\n/** \"2026-12-11\" -> \"11 Desember 2026\". Tanggal bisnis: dibaca apa adanya (Asia/Jakarta). */\nfunction tanggal(ymd) {\n  if (!ymd) return '-';\n  const m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(String(ymd));\n  if (!m) return String(ymd);\n  // Timestamp lengkap (ada jam) dikonversi ke Asia/Jakarta dulu.\n  if (String(ymd).length > 10 && /T/.test(String(ymd))) return tanggalWaktu(ymd, false);\n  return `${Number(m[3])} ${BULAN[Number(m[2]) - 1]} ${m[1]}`;\n}\n\n/** ISO timestamp -> \"11 Desember 2026 10.00 WIB\" dalam zona Asia/Jakarta. */\nfunction tanggalWaktu(iso, withTime = true) {\n  if (!iso) return '-';\n  const dt = new Date(iso);\n  if (Number.isNaN(dt.getTime())) return String(iso);\n  const parts = {};\n  for (const p of new Intl.DateTimeFormat('en-GB', {\n    timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit',\n    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',\n  }).formatToParts(dt)) parts[p.type] = p.value;\n  const d = `${Number(parts.day)} ${BULAN[Number(parts.month) - 1]} ${parts.year}`;\n  return withTime ? `${d} ${parts.hour}.${parts.minute} WIB` : d;\n}\n\n/** Nomor Indonesia -> \"62…\" (hanya digit). Null bila tidak valid. */\nfunction normalizePhone(raw) {\n  if (raw === null || raw === undefined) return null;\n  let s = String(raw).trim();\n  if (!s) return null;\n  s = s.replace(/[^\\d+]/g, '');\n  if (s.startsWith('+')) s = s.slice(1);\n  s = s.replace(/\\D/g, '');\n  if (s.startsWith('0062')) s = s.slice(2);\n  if (s.startsWith('0')) s = '62' + s.slice(1);\n  else if (s.startsWith('8')) s = '62' + s;\n  if (!/^62\\d{8,13}$/.test(s)) return null;\n  return s;\n}\n\n/** \"6281234567890\" -> \"62812*****890\" untuk log audit. */\nfunction maskPhone(p) {\n  if (!p) return null;\n  const s = String(p);\n  if (s.length <= 7) return s.replace(/\\d/g, '*');\n  return s.slice(0, 5) + '*'.repeat(s.length - 8) + s.slice(-3);\n}\n\n/** Sapaan aman: \"Bapak/Ibu PT Maju\" -> dipakai di awal pesan pelanggan. */\nfunction sapa(name) {\n  return name ? `Yth. ${name},` : 'Yth. Bapak/Ibu,';\n}\n\n/** Gabung baris, buang baris kosong berlebih (null/undefined/false dilewati). */\nfunction lines(...xs) {\n  return xs.filter((x) => x !== null && x !== undefined && x !== false).join('\\n').replace(/\\n{3,}/g, '\\n\\n').trim();\n}\n\n/** Nomor WA pelanggan: utamakan whatsapp, lalu phone. */\nfunction waNumber(c) {\n  if (!c) return null;\n  return c.whatsapp || c.phone || null;\n}\n\nfunction hari(n) {\n  const x = Number(n);\n  return Number.isFinite(x) ? `${Math.abs(x)} hari` : '-';\n}\n\nconst PENUTUP = `Terima kasih.\\n${COMPANY}`;\n\n// ===== akhir helper =====\n\nconst ev = $('Event').first().json;\nconst d = ev.data || {};\nconst messages = (function compose(ev, d) {\n// Follow-up prospek jatuh tempo -> owner prospek (nomor dari payload),\n// cadangan: peran penjualan.\nconst o = d.owner || {};\nconst head = d.stage === 'overdue'\n  ? `⏰ *Follow-up prospek terlambat ${hari(d.daysOverdue)}*`\n  : '⏰ *Follow-up prospek jatuh tempo hari ini*';\nreturn [{\n  audience: 'staff', setting: 'staff.lead.follow_up_due',\n  phone: o.phone, name: o.name, fallbackRole: 'penjualan',\n  text: lines(\n    head,\n    `Prospek: ${d.reference || '-'}`,\n    d.needs ? `Kebutuhan: ${d.needs}` : null,\n    d.estimatedValue != null ? `Estimasi nilai: ${rupiah(d.estimatedValue)}` : null,\n    `Jatuh tempo: ${tanggal(d.dueDate)}`,\n    o.name ? `PIC: ${o.name}` : null,\n    '',\n    'Mohon segera dihubungi dan perbarui status di ERP.',\n  ),\n}];\n\n})(ev, d) || [];\nreturn messages.filter(Boolean).map((m) => ({ json: { topic: ev.topic, eventId: ev.id, ...m } }));\n"
+      },
+      "id": "a9d43b13-ae5b-47ac-aa55-227f913c9a99",
+      "name": "Compose: lead.follow_up_due",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        -350
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== helper bersama (src/lib/helpers.js), dibangkitkan otomatis =====\n// Helper bersama untuk node Code n8n.\n// File ini disisipkan apa adanya ke setiap node \"Compose\" dan node lain yang\n// membutuhkannya oleh scripts/build-workflows.ts. Tulis sebagai JavaScript\n// murni tanpa import/export dan tanpa dependensi.\n\nconst COMPANY = 'CV Inti Multi Solusi';\n\nconst BULAN = [\n  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',\n  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',\n];\n\n/**\n * Integer sen rupiah -> \"Rp1.500.000\" (atau \"Rp1.500.000,50\" bila ada sen).\n * Tanpa float: diproses sebagai string digit.\n */\nfunction rupiah(sen) {\n  if (sen === null || sen === undefined || sen === '') return '-';\n  let s;\n  if (typeof sen === 'bigint') s = sen.toString();\n  else if (typeof sen === 'number' && Number.isInteger(sen)) s = BigInt(sen).toString();\n  else if (typeof sen === 'string' && /^-?\\d+$/.test(sen.trim())) s = sen.trim();\n  else return '-';\n  let neg = false;\n  if (s.startsWith('-')) { neg = true; s = s.slice(1); }\n  s = s.replace(/^0+(?=\\d)/, '').padStart(3, '0');\n  const whole = s.slice(0, -2).replace(/^0+(?=\\d)/, '');\n  const cents = s.slice(-2);\n  const grouped = whole.replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');\n  const isZero = /^0+$/.test(whole) && cents === '00';\n  return (neg && !isZero ? '-' : '') + 'Rp' + grouped + (cents === '00' ? '' : ',' + cents);\n}\n\n/** \"2026-12-11\" -> \"11 Desember 2026\". Tanggal bisnis: dibaca apa adanya (Asia/Jakarta). */\nfunction tanggal(ymd) {\n  if (!ymd) return '-';\n  const m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(String(ymd));\n  if (!m) return String(ymd);\n  // Timestamp lengkap (ada jam) dikonversi ke Asia/Jakarta dulu.\n  if (String(ymd).length > 10 && /T/.test(String(ymd))) return tanggalWaktu(ymd, false);\n  return `${Number(m[3])} ${BULAN[Number(m[2]) - 1]} ${m[1]}`;\n}\n\n/** ISO timestamp -> \"11 Desember 2026 10.00 WIB\" dalam zona Asia/Jakarta. */\nfunction tanggalWaktu(iso, withTime = true) {\n  if (!iso) return '-';\n  const dt = new Date(iso);\n  if (Number.isNaN(dt.getTime())) return String(iso);\n  const parts = {};\n  for (const p of new Intl.DateTimeFormat('en-GB', {\n    timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit',\n    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',\n  }).formatToParts(dt)) parts[p.type] = p.value;\n  const d = `${Number(parts.day)} ${BULAN[Number(parts.month) - 1]} ${parts.year}`;\n  return withTime ? `${d} ${parts.hour}.${parts.minute} WIB` : d;\n}\n\n/** Nomor Indonesia -> \"62…\" (hanya digit). Null bila tidak valid. */\nfunction normalizePhone(raw) {\n  if (raw === null || raw === undefined) return null;\n  let s = String(raw).trim();\n  if (!s) return null;\n  s = s.replace(/[^\\d+]/g, '');\n  if (s.startsWith('+')) s = s.slice(1);\n  s = s.replace(/\\D/g, '');\n  if (s.startsWith('0062')) s = s.slice(2);\n  if (s.startsWith('0')) s = '62' + s.slice(1);\n  else if (s.startsWith('8')) s = '62' + s;\n  if (!/^62\\d{8,13}$/.test(s)) return null;\n  return s;\n}\n\n/** \"6281234567890\" -> \"62812*****890\" untuk log audit. */\nfunction maskPhone(p) {\n  if (!p) return null;\n  const s = String(p);\n  if (s.length <= 7) return s.replace(/\\d/g, '*');\n  return s.slice(0, 5) + '*'.repeat(s.length - 8) + s.slice(-3);\n}\n\n/** Sapaan aman: \"Bapak/Ibu PT Maju\" -> dipakai di awal pesan pelanggan. */\nfunction sapa(name) {\n  return name ? `Yth. ${name},` : 'Yth. Bapak/Ibu,';\n}\n\n/** Gabung baris, buang baris kosong berlebih (null/undefined/false dilewati). */\nfunction lines(...xs) {\n  return xs.filter((x) => x !== null && x !== undefined && x !== false).join('\\n').replace(/\\n{3,}/g, '\\n\\n').trim();\n}\n\n/** Nomor WA pelanggan: utamakan whatsapp, lalu phone. */\nfunction waNumber(c) {\n  if (!c) return null;\n  return c.whatsapp || c.phone || null;\n}\n\nfunction hari(n) {\n  const x = Number(n);\n  return Number.isFinite(x) ? `${Math.abs(x)} hari` : '-';\n}\n\nconst PENUTUP = `Terima kasih.\\n${COMPANY}`;\n\n// ===== akhir helper =====\n\nconst ev = $('Event').first().json;\nconst d = ev.data || {};\nconst messages = (function compose(ev, d) {\n// SPH diajukan -> Pemilik untuk persetujuan.\nconst t = d.totals || {};\nreturn [{\n  audience: 'staff', setting: 'staff.quotation.submitted', role: 'pemilik',\n  text: lines(\n    '📝 *SPH menunggu persetujuan*',\n    `${d.code || '-'}${d.revision ? ' (rev. ' + d.revision + ')' : ''}`,\n    d.title ? `Judul: ${d.title}` : null,\n    `Pelanggan: ${(d.customer && d.customer.name) || '-'}`,\n    `Total: *${rupiah(t.grandTotal)}*`,\n    t.discountTotal ? `Diskon: ${rupiah(t.discountTotal)}` : null,\n    d.validUntil ? `Berlaku s.d.: ${tanggal(d.validUntil)}` : null,\n    '',\n    'Silakan tinjau dan setujui/tolak di ERP.',\n  ),\n}];\n\n})(ev, d) || [];\nreturn messages.filter(Boolean).map((m) => ({ json: { topic: ev.topic, eventId: ev.id, ...m } }));\n"
+      },
+      "id": "3093fa78-84a9-4be2-a45b-2c8642de1a05",
+      "name": "Compose: quotation.submitted",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        -210
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== helper bersama (src/lib/helpers.js), dibangkitkan otomatis =====\n// Helper bersama untuk node Code n8n.\n// File ini disisipkan apa adanya ke setiap node \"Compose\" dan node lain yang\n// membutuhkannya oleh scripts/build-workflows.ts. Tulis sebagai JavaScript\n// murni tanpa import/export dan tanpa dependensi.\n\nconst COMPANY = 'CV Inti Multi Solusi';\n\nconst BULAN = [\n  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',\n  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',\n];\n\n/**\n * Integer sen rupiah -> \"Rp1.500.000\" (atau \"Rp1.500.000,50\" bila ada sen).\n * Tanpa float: diproses sebagai string digit.\n */\nfunction rupiah(sen) {\n  if (sen === null || sen === undefined || sen === '') return '-';\n  let s;\n  if (typeof sen === 'bigint') s = sen.toString();\n  else if (typeof sen === 'number' && Number.isInteger(sen)) s = BigInt(sen).toString();\n  else if (typeof sen === 'string' && /^-?\\d+$/.test(sen.trim())) s = sen.trim();\n  else return '-';\n  let neg = false;\n  if (s.startsWith('-')) { neg = true; s = s.slice(1); }\n  s = s.replace(/^0+(?=\\d)/, '').padStart(3, '0');\n  const whole = s.slice(0, -2).replace(/^0+(?=\\d)/, '');\n  const cents = s.slice(-2);\n  const grouped = whole.replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');\n  const isZero = /^0+$/.test(whole) && cents === '00';\n  return (neg && !isZero ? '-' : '') + 'Rp' + grouped + (cents === '00' ? '' : ',' + cents);\n}\n\n/** \"2026-12-11\" -> \"11 Desember 2026\". Tanggal bisnis: dibaca apa adanya (Asia/Jakarta). */\nfunction tanggal(ymd) {\n  if (!ymd) return '-';\n  const m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(String(ymd));\n  if (!m) return String(ymd);\n  // Timestamp lengkap (ada jam) dikonversi ke Asia/Jakarta dulu.\n  if (String(ymd).length > 10 && /T/.test(String(ymd))) return tanggalWaktu(ymd, false);\n  return `${Number(m[3])} ${BULAN[Number(m[2]) - 1]} ${m[1]}`;\n}\n\n/** ISO timestamp -> \"11 Desember 2026 10.00 WIB\" dalam zona Asia/Jakarta. */\nfunction tanggalWaktu(iso, withTime = true) {\n  if (!iso) return '-';\n  const dt = new Date(iso);\n  if (Number.isNaN(dt.getTime())) return String(iso);\n  const parts = {};\n  for (const p of new Intl.DateTimeFormat('en-GB', {\n    timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit',\n    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',\n  }).formatToParts(dt)) parts[p.type] = p.value;\n  const d = `${Number(parts.day)} ${BULAN[Number(parts.month) - 1]} ${parts.year}`;\n  return withTime ? `${d} ${parts.hour}.${parts.minute} WIB` : d;\n}\n\n/** Nomor Indonesia -> \"62…\" (hanya digit). Null bila tidak valid. */\nfunction normalizePhone(raw) {\n  if (raw === null || raw === undefined) return null;\n  let s = String(raw).trim();\n  if (!s) return null;\n  s = s.replace(/[^\\d+]/g, '');\n  if (s.startsWith('+')) s = s.slice(1);\n  s = s.replace(/\\D/g, '');\n  if (s.startsWith('0062')) s = s.slice(2);\n  if (s.startsWith('0')) s = '62' + s.slice(1);\n  else if (s.startsWith('8')) s = '62' + s;\n  if (!/^62\\d{8,13}$/.test(s)) return null;\n  return s;\n}\n\n/** \"6281234567890\" -> \"62812*****890\" untuk log audit. */\nfunction maskPhone(p) {\n  if (!p) return null;\n  const s = String(p);\n  if (s.length <= 7) return s.replace(/\\d/g, '*');\n  return s.slice(0, 5) + '*'.repeat(s.length - 8) + s.slice(-3);\n}\n\n/** Sapaan aman: \"Bapak/Ibu PT Maju\" -> dipakai di awal pesan pelanggan. */\nfunction sapa(name) {\n  return name ? `Yth. ${name},` : 'Yth. Bapak/Ibu,';\n}\n\n/** Gabung baris, buang baris kosong berlebih (null/undefined/false dilewati). */\nfunction lines(...xs) {\n  return xs.filter((x) => x !== null && x !== undefined && x !== false).join('\\n').replace(/\\n{3,}/g, '\\n\\n').trim();\n}\n\n/** Nomor WA pelanggan: utamakan whatsapp, lalu phone. */\nfunction waNumber(c) {\n  if (!c) return null;\n  return c.whatsapp || c.phone || null;\n}\n\nfunction hari(n) {\n  const x = Number(n);\n  return Number.isFinite(x) ? `${Math.abs(x)} hari` : '-';\n}\n\nconst PENUTUP = `Terima kasih.\\n${COMPANY}`;\n\n// ===== akhir helper =====\n\nconst ev = $('Event').first().json;\nconst d = ev.data || {};\nconst messages = (function compose(ev, d) {\n// SPH disetujui (informatif, mati bawaan) -> Penjualan.\nreturn [{\n  audience: 'staff', setting: 'staff.quotation.approved', role: 'penjualan',\n  text: lines(\n    `✅ *SPH disetujui*: ${d.code || '-'}${d.revision ? ' (rev. ' + d.revision + ')' : ''}`,\n    `Pelanggan: ${(d.customer && d.customer.name) || '-'}`,\n    `Total: ${rupiah(d.totals && d.totals.grandTotal)}`,\n    '',\n    'SPH siap dikirim ke pelanggan dari ERP.',\n  ),\n}];\n\n})(ev, d) || [];\nreturn messages.filter(Boolean).map((m) => ({ json: { topic: ev.topic, eventId: ev.id, ...m } }));\n"
+      },
+      "id": "011f5bca-4a11-4555-a3c8-844b443a3658",
+      "name": "Compose: quotation.approved",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        -70
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== helper bersama (src/lib/helpers.js), dibangkitkan otomatis =====\n// Helper bersama untuk node Code n8n.\n// File ini disisipkan apa adanya ke setiap node \"Compose\" dan node lain yang\n// membutuhkannya oleh scripts/build-workflows.ts. Tulis sebagai JavaScript\n// murni tanpa import/export dan tanpa dependensi.\n\nconst COMPANY = 'CV Inti Multi Solusi';\n\nconst BULAN = [\n  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',\n  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',\n];\n\n/**\n * Integer sen rupiah -> \"Rp1.500.000\" (atau \"Rp1.500.000,50\" bila ada sen).\n * Tanpa float: diproses sebagai string digit.\n */\nfunction rupiah(sen) {\n  if (sen === null || sen === undefined || sen === '') return '-';\n  let s;\n  if (typeof sen === 'bigint') s = sen.toString();\n  else if (typeof sen === 'number' && Number.isInteger(sen)) s = BigInt(sen).toString();\n  else if (typeof sen === 'string' && /^-?\\d+$/.test(sen.trim())) s = sen.trim();\n  else return '-';\n  let neg = false;\n  if (s.startsWith('-')) { neg = true; s = s.slice(1); }\n  s = s.replace(/^0+(?=\\d)/, '').padStart(3, '0');\n  const whole = s.slice(0, -2).replace(/^0+(?=\\d)/, '');\n  const cents = s.slice(-2);\n  const grouped = whole.replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');\n  const isZero = /^0+$/.test(whole) && cents === '00';\n  return (neg && !isZero ? '-' : '') + 'Rp' + grouped + (cents === '00' ? '' : ',' + cents);\n}\n\n/** \"2026-12-11\" -> \"11 Desember 2026\". Tanggal bisnis: dibaca apa adanya (Asia/Jakarta). */\nfunction tanggal(ymd) {\n  if (!ymd) return '-';\n  const m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(String(ymd));\n  if (!m) return String(ymd);\n  // Timestamp lengkap (ada jam) dikonversi ke Asia/Jakarta dulu.\n  if (String(ymd).length > 10 && /T/.test(String(ymd))) return tanggalWaktu(ymd, false);\n  return `${Number(m[3])} ${BULAN[Number(m[2]) - 1]} ${m[1]}`;\n}\n\n/** ISO timestamp -> \"11 Desember 2026 10.00 WIB\" dalam zona Asia/Jakarta. */\nfunction tanggalWaktu(iso, withTime = true) {\n  if (!iso) return '-';\n  const dt = new Date(iso);\n  if (Number.isNaN(dt.getTime())) return String(iso);\n  const parts = {};\n  for (const p of new Intl.DateTimeFormat('en-GB', {\n    timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit',\n    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',\n  }).formatToParts(dt)) parts[p.type] = p.value;\n  const d = `${Number(parts.day)} ${BULAN[Number(parts.month) - 1]} ${parts.year}`;\n  return withTime ? `${d} ${parts.hour}.${parts.minute} WIB` : d;\n}\n\n/** Nomor Indonesia -> \"62…\" (hanya digit). Null bila tidak valid. */\nfunction normalizePhone(raw) {\n  if (raw === null || raw === undefined) return null;\n  let s = String(raw).trim();\n  if (!s) return null;\n  s = s.replace(/[^\\d+]/g, '');\n  if (s.startsWith('+')) s = s.slice(1);\n  s = s.replace(/\\D/g, '');\n  if (s.startsWith('0062')) s = s.slice(2);\n  if (s.startsWith('0')) s = '62' + s.slice(1);\n  else if (s.startsWith('8')) s = '62' + s;\n  if (!/^62\\d{8,13}$/.test(s)) return null;\n  return s;\n}\n\n/** \"6281234567890\" -> \"62812*****890\" untuk log audit. */\nfunction maskPhone(p) {\n  if (!p) return null;\n  const s = String(p);\n  if (s.length <= 7) return s.replace(/\\d/g, '*');\n  return s.slice(0, 5) + '*'.repeat(s.length - 8) + s.slice(-3);\n}\n\n/** Sapaan aman: \"Bapak/Ibu PT Maju\" -> dipakai di awal pesan pelanggan. */\nfunction sapa(name) {\n  return name ? `Yth. ${name},` : 'Yth. Bapak/Ibu,';\n}\n\n/** Gabung baris, buang baris kosong berlebih (null/undefined/false dilewati). */\nfunction lines(...xs) {\n  return xs.filter((x) => x !== null && x !== undefined && x !== false).join('\\n').replace(/\\n{3,}/g, '\\n\\n').trim();\n}\n\n/** Nomor WA pelanggan: utamakan whatsapp, lalu phone. */\nfunction waNumber(c) {\n  if (!c) return null;\n  return c.whatsapp || c.phone || null;\n}\n\nfunction hari(n) {\n  const x = Number(n);\n  return Number.isFinite(x) ? `${Math.abs(x)} hari` : '-';\n}\n\nconst PENUTUP = `Terima kasih.\\n${COMPANY}`;\n\n// ===== akhir helper =====\n\nconst ev = $('Event').first().json;\nconst d = ev.data || {};\nconst messages = (function compose(ev, d) {\n// SPH kalah (informatif, mati bawaan) -> Pemilik.\nreturn [{\n  audience: 'staff', setting: 'staff.quotation.lost', role: 'pemilik',\n  text: lines(\n    `❌ *SPH kalah*: ${d.code || '-'}`,\n    `Pelanggan: ${(d.customer && d.customer.name) || '-'}`,\n    `Nilai: ${rupiah(d.totals && d.totals.grandTotal)}`,\n    d.lostReason ? `Alasan: ${d.lostReason}` : null,\n  ),\n}];\n\n})(ev, d) || [];\nreturn messages.filter(Boolean).map((m) => ({ json: { topic: ev.topic, eventId: ev.id, ...m } }));\n"
+      },
+      "id": "ff057443-fcdf-4ed9-a848-bac3852cdd8a",
+      "name": "Compose: quotation.lost",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        70
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== helper bersama (src/lib/helpers.js), dibangkitkan otomatis =====\n// Helper bersama untuk node Code n8n.\n// File ini disisipkan apa adanya ke setiap node \"Compose\" dan node lain yang\n// membutuhkannya oleh scripts/build-workflows.ts. Tulis sebagai JavaScript\n// murni tanpa import/export dan tanpa dependensi.\n\nconst COMPANY = 'CV Inti Multi Solusi';\n\nconst BULAN = [\n  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',\n  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',\n];\n\n/**\n * Integer sen rupiah -> \"Rp1.500.000\" (atau \"Rp1.500.000,50\" bila ada sen).\n * Tanpa float: diproses sebagai string digit.\n */\nfunction rupiah(sen) {\n  if (sen === null || sen === undefined || sen === '') return '-';\n  let s;\n  if (typeof sen === 'bigint') s = sen.toString();\n  else if (typeof sen === 'number' && Number.isInteger(sen)) s = BigInt(sen).toString();\n  else if (typeof sen === 'string' && /^-?\\d+$/.test(sen.trim())) s = sen.trim();\n  else return '-';\n  let neg = false;\n  if (s.startsWith('-')) { neg = true; s = s.slice(1); }\n  s = s.replace(/^0+(?=\\d)/, '').padStart(3, '0');\n  const whole = s.slice(0, -2).replace(/^0+(?=\\d)/, '');\n  const cents = s.slice(-2);\n  const grouped = whole.replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');\n  const isZero = /^0+$/.test(whole) && cents === '00';\n  return (neg && !isZero ? '-' : '') + 'Rp' + grouped + (cents === '00' ? '' : ',' + cents);\n}\n\n/** \"2026-12-11\" -> \"11 Desember 2026\". Tanggal bisnis: dibaca apa adanya (Asia/Jakarta). */\nfunction tanggal(ymd) {\n  if (!ymd) return '-';\n  const m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(String(ymd));\n  if (!m) return String(ymd);\n  // Timestamp lengkap (ada jam) dikonversi ke Asia/Jakarta dulu.\n  if (String(ymd).length > 10 && /T/.test(String(ymd))) return tanggalWaktu(ymd, false);\n  return `${Number(m[3])} ${BULAN[Number(m[2]) - 1]} ${m[1]}`;\n}\n\n/** ISO timestamp -> \"11 Desember 2026 10.00 WIB\" dalam zona Asia/Jakarta. */\nfunction tanggalWaktu(iso, withTime = true) {\n  if (!iso) return '-';\n  const dt = new Date(iso);\n  if (Number.isNaN(dt.getTime())) return String(iso);\n  const parts = {};\n  for (const p of new Intl.DateTimeFormat('en-GB', {\n    timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit',\n    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',\n  }).formatToParts(dt)) parts[p.type] = p.value;\n  const d = `${Number(parts.day)} ${BULAN[Number(parts.month) - 1]} ${parts.year}`;\n  return withTime ? `${d} ${parts.hour}.${parts.minute} WIB` : d;\n}\n\n/** Nomor Indonesia -> \"62…\" (hanya digit). Null bila tidak valid. */\nfunction normalizePhone(raw) {\n  if (raw === null || raw === undefined) return null;\n  let s = String(raw).trim();\n  if (!s) return null;\n  s = s.replace(/[^\\d+]/g, '');\n  if (s.startsWith('+')) s = s.slice(1);\n  s = s.replace(/\\D/g, '');\n  if (s.startsWith('0062')) s = s.slice(2);\n  if (s.startsWith('0')) s = '62' + s.slice(1);\n  else if (s.startsWith('8')) s = '62' + s;\n  if (!/^62\\d{8,13}$/.test(s)) return null;\n  return s;\n}\n\n/** \"6281234567890\" -> \"62812*****890\" untuk log audit. */\nfunction maskPhone(p) {\n  if (!p) return null;\n  const s = String(p);\n  if (s.length <= 7) return s.replace(/\\d/g, '*');\n  return s.slice(0, 5) + '*'.repeat(s.length - 8) + s.slice(-3);\n}\n\n/** Sapaan aman: \"Bapak/Ibu PT Maju\" -> dipakai di awal pesan pelanggan. */\nfunction sapa(name) {\n  return name ? `Yth. ${name},` : 'Yth. Bapak/Ibu,';\n}\n\n/** Gabung baris, buang baris kosong berlebih (null/undefined/false dilewati). */\nfunction lines(...xs) {\n  return xs.filter((x) => x !== null && x !== undefined && x !== false).join('\\n').replace(/\\n{3,}/g, '\\n\\n').trim();\n}\n\n/** Nomor WA pelanggan: utamakan whatsapp, lalu phone. */\nfunction waNumber(c) {\n  if (!c) return null;\n  return c.whatsapp || c.phone || null;\n}\n\nfunction hari(n) {\n  const x = Number(n);\n  return Number.isFinite(x) ? `${Math.abs(x)} hari` : '-';\n}\n\nconst PENUTUP = `Terima kasih.\\n${COMPANY}`;\n\n// ===== akhir helper =====\n\nconst ev = $('Event').first().json;\nconst d = ev.data || {};\nconst messages = (function compose(ev, d) {\n// SPH menang (informatif, mati bawaan) -> Pemilik + Penjualan.\nconst text = lines(\n  `🏆 *SPH menang*: ${d.code || '-'}`,\n  `Pelanggan: ${(d.customer && d.customer.name) || '-'}`,\n  `Nilai: *${rupiah(d.totals && d.totals.grandTotal)}*`,\n  d.salesOrder && d.salesOrder.code ? `Sales order: ${d.salesOrder.code}` : null,\n);\nreturn [\n  { audience: 'staff', setting: 'staff.quotation.won', role: 'pemilik', text },\n  { audience: 'staff', setting: 'staff.quotation.won', role: 'penjualan', text },\n];\n\n})(ev, d) || [];\nreturn messages.filter(Boolean).map((m) => ({ json: { topic: ev.topic, eventId: ev.id, ...m } }));\n"
+      },
+      "id": "b0ccb573-44fd-4d1f-a7c9-743f55db389a",
+      "name": "Compose: quotation.won",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        210
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== helper bersama (src/lib/helpers.js), dibangkitkan otomatis =====\n// Helper bersama untuk node Code n8n.\n// File ini disisipkan apa adanya ke setiap node \"Compose\" dan node lain yang\n// membutuhkannya oleh scripts/build-workflows.ts. Tulis sebagai JavaScript\n// murni tanpa import/export dan tanpa dependensi.\n\nconst COMPANY = 'CV Inti Multi Solusi';\n\nconst BULAN = [\n  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',\n  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',\n];\n\n/**\n * Integer sen rupiah -> \"Rp1.500.000\" (atau \"Rp1.500.000,50\" bila ada sen).\n * Tanpa float: diproses sebagai string digit.\n */\nfunction rupiah(sen) {\n  if (sen === null || sen === undefined || sen === '') return '-';\n  let s;\n  if (typeof sen === 'bigint') s = sen.toString();\n  else if (typeof sen === 'number' && Number.isInteger(sen)) s = BigInt(sen).toString();\n  else if (typeof sen === 'string' && /^-?\\d+$/.test(sen.trim())) s = sen.trim();\n  else return '-';\n  let neg = false;\n  if (s.startsWith('-')) { neg = true; s = s.slice(1); }\n  s = s.replace(/^0+(?=\\d)/, '').padStart(3, '0');\n  const whole = s.slice(0, -2).replace(/^0+(?=\\d)/, '');\n  const cents = s.slice(-2);\n  const grouped = whole.replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');\n  const isZero = /^0+$/.test(whole) && cents === '00';\n  return (neg && !isZero ? '-' : '') + 'Rp' + grouped + (cents === '00' ? '' : ',' + cents);\n}\n\n/** \"2026-12-11\" -> \"11 Desember 2026\". Tanggal bisnis: dibaca apa adanya (Asia/Jakarta). */\nfunction tanggal(ymd) {\n  if (!ymd) return '-';\n  const m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(String(ymd));\n  if (!m) return String(ymd);\n  // Timestamp lengkap (ada jam) dikonversi ke Asia/Jakarta dulu.\n  if (String(ymd).length > 10 && /T/.test(String(ymd))) return tanggalWaktu(ymd, false);\n  return `${Number(m[3])} ${BULAN[Number(m[2]) - 1]} ${m[1]}`;\n}\n\n/** ISO timestamp -> \"11 Desember 2026 10.00 WIB\" dalam zona Asia/Jakarta. */\nfunction tanggalWaktu(iso, withTime = true) {\n  if (!iso) return '-';\n  const dt = new Date(iso);\n  if (Number.isNaN(dt.getTime())) return String(iso);\n  const parts = {};\n  for (const p of new Intl.DateTimeFormat('en-GB', {\n    timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit',\n    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',\n  }).formatToParts(dt)) parts[p.type] = p.value;\n  const d = `${Number(parts.day)} ${BULAN[Number(parts.month) - 1]} ${parts.year}`;\n  return withTime ? `${d} ${parts.hour}.${parts.minute} WIB` : d;\n}\n\n/** Nomor Indonesia -> \"62…\" (hanya digit). Null bila tidak valid. */\nfunction normalizePhone(raw) {\n  if (raw === null || raw === undefined) return null;\n  let s = String(raw).trim();\n  if (!s) return null;\n  s = s.replace(/[^\\d+]/g, '');\n  if (s.startsWith('+')) s = s.slice(1);\n  s = s.replace(/\\D/g, '');\n  if (s.startsWith('0062')) s = s.slice(2);\n  if (s.startsWith('0')) s = '62' + s.slice(1);\n  else if (s.startsWith('8')) s = '62' + s;\n  if (!/^62\\d{8,13}$/.test(s)) return null;\n  return s;\n}\n\n/** \"6281234567890\" -> \"62812*****890\" untuk log audit. */\nfunction maskPhone(p) {\n  if (!p) return null;\n  const s = String(p);\n  if (s.length <= 7) return s.replace(/\\d/g, '*');\n  return s.slice(0, 5) + '*'.repeat(s.length - 8) + s.slice(-3);\n}\n\n/** Sapaan aman: \"Bapak/Ibu PT Maju\" -> dipakai di awal pesan pelanggan. */\nfunction sapa(name) {\n  return name ? `Yth. ${name},` : 'Yth. Bapak/Ibu,';\n}\n\n/** Gabung baris, buang baris kosong berlebih (null/undefined/false dilewati). */\nfunction lines(...xs) {\n  return xs.filter((x) => x !== null && x !== undefined && x !== false).join('\\n').replace(/\\n{3,}/g, '\\n\\n').trim();\n}\n\n/** Nomor WA pelanggan: utamakan whatsapp, lalu phone. */\nfunction waNumber(c) {\n  if (!c) return null;\n  return c.whatsapp || c.phone || null;\n}\n\nfunction hari(n) {\n  const x = Number(n);\n  return Number.isFinite(x) ? `${Math.abs(x)} hari` : '-';\n}\n\nconst PENUTUP = `Terima kasih.\\n${COMPANY}`;\n\n// ===== akhir helper =====\n\nconst ev = $('Event').first().json;\nconst d = ev.data || {};\nconst messages = (function compose(ev, d) {\n// SPH terkirim -> pelanggan (+ link PDF). Mati bawaan.\n// Opsional: info ke owner SPH (mati bawaan).\nconst c = d.customer || {};\nconst o = d.owner || null;\nconst out = [{\n  audience: 'customer', setting: 'customer.quotation.sent',\n  phone: waNumber(c), name: c.name,\n  text: lines(\n    sapa(c.name),\n    '',\n    `Berikut kami sampaikan Surat Penawaran Harga (SPH) *${d.code || ''}*${d.title ? ' untuk ' + d.title : ''}.`,\n    `Total penawaran: *${rupiah(d.grandTotal)}*`,\n    d.validUntil ? `Berlaku sampai: ${tanggal(d.validUntil)}` : null,\n    d.pdf && d.pdf.url ? `\\nUnduh SPH (PDF): ${d.pdf.url}` : null,\n    d.pdf && d.pdf.expiresAt ? `Tautan berlaku sampai ${tanggalWaktu(d.pdf.expiresAt)}.` : null,\n    '',\n    o && o.name ? `Bila ada pertanyaan, silakan hubungi ${o.name}${o.phone ? ' (' + o.phone + ')' : ''}.` : 'Bila ada pertanyaan, silakan balas pesan ini.',\n    '',\n    PENUTUP,\n  ),\n}];\nif (o) {\n  out.push({\n    audience: 'staff', setting: 'staff.quotation.sent', phone: o.phone, name: o.name, fallbackRole: 'penjualan',\n    text: `📤 SPH ${d.code || '-'} sudah dikirim ke ${c.name || 'pelanggan'} (${rupiah(d.grandTotal)}).`,\n  });\n}\nreturn out;\n\n})(ev, d) || [];\nreturn messages.filter(Boolean).map((m) => ({ json: { topic: ev.topic, eventId: ev.id, ...m } }));\n"
+      },
+      "id": "2db0c8ce-9e9a-4713-aa97-fdd72ffeb007",
+      "name": "Compose: quotation.sent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        350
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== helper bersama (src/lib/helpers.js), dibangkitkan otomatis =====\n// Helper bersama untuk node Code n8n.\n// File ini disisipkan apa adanya ke setiap node \"Compose\" dan node lain yang\n// membutuhkannya oleh scripts/build-workflows.ts. Tulis sebagai JavaScript\n// murni tanpa import/export dan tanpa dependensi.\n\nconst COMPANY = 'CV Inti Multi Solusi';\n\nconst BULAN = [\n  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',\n  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',\n];\n\n/**\n * Integer sen rupiah -> \"Rp1.500.000\" (atau \"Rp1.500.000,50\" bila ada sen).\n * Tanpa float: diproses sebagai string digit.\n */\nfunction rupiah(sen) {\n  if (sen === null || sen === undefined || sen === '') return '-';\n  let s;\n  if (typeof sen === 'bigint') s = sen.toString();\n  else if (typeof sen === 'number' && Number.isInteger(sen)) s = BigInt(sen).toString();\n  else if (typeof sen === 'string' && /^-?\\d+$/.test(sen.trim())) s = sen.trim();\n  else return '-';\n  let neg = false;\n  if (s.startsWith('-')) { neg = true; s = s.slice(1); }\n  s = s.replace(/^0+(?=\\d)/, '').padStart(3, '0');\n  const whole = s.slice(0, -2).replace(/^0+(?=\\d)/, '');\n  const cents = s.slice(-2);\n  const grouped = whole.replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');\n  const isZero = /^0+$/.test(whole) && cents === '00';\n  return (neg && !isZero ? '-' : '') + 'Rp' + grouped + (cents === '00' ? '' : ',' + cents);\n}\n\n/** \"2026-12-11\" -> \"11 Desember 2026\". Tanggal bisnis: dibaca apa adanya (Asia/Jakarta). */\nfunction tanggal(ymd) {\n  if (!ymd) return '-';\n  const m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(String(ymd));\n  if (!m) return String(ymd);\n  // Timestamp lengkap (ada jam) dikonversi ke Asia/Jakarta dulu.\n  if (String(ymd).length > 10 && /T/.test(String(ymd))) return tanggalWaktu(ymd, false);\n  return `${Number(m[3])} ${BULAN[Number(m[2]) - 1]} ${m[1]}`;\n}\n\n/** ISO timestamp -> \"11 Desember 2026 10.00 WIB\" dalam zona Asia/Jakarta. */\nfunction tanggalWaktu(iso, withTime = true) {\n  if (!iso) return '-';\n  const dt = new Date(iso);\n  if (Number.isNaN(dt.getTime())) return String(iso);\n  const parts = {};\n  for (const p of new Intl.DateTimeFormat('en-GB', {\n    timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit',\n    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',\n  }).formatToParts(dt)) parts[p.type] = p.value;\n  const d = `${Number(parts.day)} ${BULAN[Number(parts.month) - 1]} ${parts.year}`;\n  return withTime ? `${d} ${parts.hour}.${parts.minute} WIB` : d;\n}\n\n/** Nomor Indonesia -> \"62…\" (hanya digit). Null bila tidak valid. */\nfunction normalizePhone(raw) {\n  if (raw === null || raw === undefined) return null;\n  let s = String(raw).trim();\n  if (!s) return null;\n  s = s.replace(/[^\\d+]/g, '');\n  if (s.startsWith('+')) s = s.slice(1);\n  s = s.replace(/\\D/g, '');\n  if (s.startsWith('0062')) s = s.slice(2);\n  if (s.startsWith('0')) s = '62' + s.slice(1);\n  else if (s.startsWith('8')) s = '62' + s;\n  if (!/^62\\d{8,13}$/.test(s)) return null;\n  return s;\n}\n\n/** \"6281234567890\" -> \"62812*****890\" untuk log audit. */\nfunction maskPhone(p) {\n  if (!p) return null;\n  const s = String(p);\n  if (s.length <= 7) return s.replace(/\\d/g, '*');\n  return s.slice(0, 5) + '*'.repeat(s.length - 8) + s.slice(-3);\n}\n\n/** Sapaan aman: \"Bapak/Ibu PT Maju\" -> dipakai di awal pesan pelanggan. */\nfunction sapa(name) {\n  return name ? `Yth. ${name},` : 'Yth. Bapak/Ibu,';\n}\n\n/** Gabung baris, buang baris kosong berlebih (null/undefined/false dilewati). */\nfunction lines(...xs) {\n  return xs.filter((x) => x !== null && x !== undefined && x !== false).join('\\n').replace(/\\n{3,}/g, '\\n\\n').trim();\n}\n\n/** Nomor WA pelanggan: utamakan whatsapp, lalu phone. */\nfunction waNumber(c) {\n  if (!c) return null;\n  return c.whatsapp || c.phone || null;\n}\n\nfunction hari(n) {\n  const x = Number(n);\n  return Number.isFinite(x) ? `${Math.abs(x)} hari` : '-';\n}\n\nconst PENUTUP = `Terima kasih.\\n${COMPANY}`;\n\n// ===== akhir helper =====\n\nconst ev = $('Event').first().json;\nconst d = ev.data || {};\nconst messages = (function compose(ev, d) {\n// Follow-up SPH jatuh tempo -> owner SPH, cadangan peran penjualan.\nconst o = d.owner || {};\nconst head = {\n  sent_3d: `⏰ *Follow-up SPH* (${hari(d.daysSinceSent)} sejak dikirim)`,\n  sent_7d: `⏰ *Follow-up SPH ke-2* (${hari(d.daysSinceSent)} sejak dikirim)`,\n  expiring: `⚠️ *SPH segera kedaluwarsa* (sisa ${hari(d.daysLeft)})`,\n}[d.stage] || '⏰ *Follow-up SPH*';\nreturn [{\n  audience: 'staff', setting: 'staff.quotation.follow_up_due',\n  phone: o.phone, name: o.name, fallbackRole: 'penjualan',\n  text: lines(\n    head,\n    `${d.code || '-'}${d.title ? ' - ' + d.title : ''}`,\n    `Pelanggan: ${(d.customer && d.customer.name) || '-'}`,\n    `Nilai: ${rupiah(d.grandTotal)}`,\n    d.sentDate ? `Dikirim: ${tanggal(d.sentDate)}` : null,\n    d.validUntil ? `Berlaku s.d.: ${tanggal(d.validUntil)}` : null,\n    '',\n    'Mohon hubungi pelanggan dan catat hasilnya di ERP.',\n  ),\n}];\n\n})(ev, d) || [];\nreturn messages.filter(Boolean).map((m) => ({ json: { topic: ev.topic, eventId: ev.id, ...m } }));\n"
+      },
+      "id": "a43d6e8f-e993-445b-ade6-e25193c375a5",
+      "name": "Compose: quotation.follow_up_due",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        490
+      ]
+    }
+  ],
+  "connections": {
+    "Event": {
+      "main": [
+        [
+          {
+            "node": "Muat konfigurasi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Muat konfigurasi": {
+      "main": [
+        [
+          {
+            "node": "Pilih topik",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pilih topik": {
+      "main": [
+        [
+          {
+            "node": "Compose: lead.created",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Compose: lead.follow_up_due",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Compose: quotation.submitted",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Compose: quotation.approved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Compose: quotation.lost",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Compose: quotation.won",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Compose: quotation.sent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Compose: quotation.follow_up_due",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose: lead.created": {
+      "main": [
+        [
+          {
+            "node": "Tentukan penerima",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose: lead.follow_up_due": {
+      "main": [
+        [
+          {
+            "node": "Tentukan penerima",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose: quotation.submitted": {
+      "main": [
+        [
+          {
+            "node": "Tentukan penerima",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose: quotation.approved": {
+      "main": [
+        [
+          {
+            "node": "Tentukan penerima",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose: quotation.lost": {
+      "main": [
+        [
+          {
+            "node": "Tentukan penerima",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose: quotation.won": {
+      "main": [
+        [
+          {
+            "node": "Tentukan penerima",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose: quotation.sent": {
+      "main": [
+        [
+          {
+            "node": "Tentukan penerima",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose: quotation.follow_up_due": {
+      "main": [
+        [
+          {
+            "node": "Tentukan penerima",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tentukan penerima": {
+      "main": [
+        [
+          {
+            "node": "Kirim WA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

@@ -1,0 +1,104 @@
+{
+  "n8n.selftest": { "note": "Dikirim oleh scripts/send-test-event.ts" },
+  "webhook.test": { "message": "Tes dari tombol Uji ERP" },
+  "lead.created": {
+    "leadId": "ld_01", "reference": "LD-2026-0012", "customerId": "cus_01", "source": "Website",
+    "channel": "whatsapp", "needs": "Pengadaan 20 unit laptop", "ownerUserId": "usr_01",
+    "createdAt": "2026-12-11T03:00:00.000Z"
+  },
+  "lead.follow_up_due": {
+    "leadId": "ld_01", "reference": "LD-2026-0012", "customerId": "cus_01", "status": "contacted",
+    "source": "Website", "needs": "Pengadaan 20 unit laptop", "estimatedValue": 25000000000,
+    "nextFollowUpAt": "2026-12-09T02:00:00.000Z", "dueDate": "2026-12-09", "daysOverdue": 2, "stage": "overdue",
+    "owner": { "userId": "usr_01", "name": "Sari (Penjualan)", "phone": "0812-0000-0001", "email": "sari@example.com" }
+  },
+  "quotation.submitted": {
+    "code": "SPH/2026/12/0007", "revision": 1, "status": "submitted", "title": "Pengadaan laptop kantor",
+    "validUntil": "2026-12-25", "customer": { "id": "cus_01", "name": "PT Contoh Maju" },
+    "totals": { "subtotal": 15000000000, "discountTotal": 50000000, "taxTotal": 1644500000, "grandTotal": 16594500000, "currencyCode": "IDR" }
+  },
+  "quotation.approved": {
+    "code": "SPH/2026/12/0007", "revision": 1, "status": "approved", "title": "Pengadaan laptop kantor",
+    "validUntil": "2026-12-25", "customer": { "id": "cus_01", "name": "PT Contoh Maju" },
+    "totals": { "subtotal": 15000000000, "discountTotal": 0, "taxTotal": 1650000000, "grandTotal": 16650000000, "currencyCode": "IDR" }
+  },
+  "quotation.lost": {
+    "code": "SPH/2026/12/0003", "revision": 2, "status": "lost", "title": "Server NAS",
+    "validUntil": "2026-12-20", "customer": { "id": "cus_02", "name": "CV Sejahtera" },
+    "totals": { "subtotal": 4000000000, "discountTotal": 0, "taxTotal": 440000000, "grandTotal": 4440000000, "currencyCode": "IDR" },
+    "lostReason": "Harga kompetitor lebih rendah"
+  },
+  "quotation.won": {
+    "code": "SPH/2026/12/0007", "revision": 1, "status": "won", "title": "Pengadaan laptop kantor",
+    "validUntil": "2026-12-25", "customer": { "id": "cus_01", "name": "PT Contoh Maju" },
+    "totals": { "subtotal": 15000000000, "discountTotal": 0, "taxTotal": 1650000000, "grandTotal": 16650000000, "currencyCode": "IDR" },
+    "salesOrder": { "id": "so_01", "code": "SO/2026/12/0004" }
+  },
+  "quotation.sent": {
+    "quotationId": "qt_01", "code": "SPH/2026/12/0007", "title": "Pengadaan laptop kantor",
+    "sentAt": "2026-12-11T03:00:00.000Z", "validUntil": "2026-12-25", "grandTotal": 16650000000, "currencyCode": "IDR",
+    "customer": { "id": "cus_01", "name": "PT Contoh Maju", "email": "pembelian@example.com", "phone": "021-5550000", "whatsapp": "+62 812-0000-0099" },
+    "owner": { "userId": "usr_01", "name": "Sari", "phone": "081200000001", "email": "sari@example.com" },
+    "pdf": { "url": "https://api.example.com/files/sph-0007.pdf?sig=contoh", "fileName": "SPH-2026-12-0007.pdf", "expiresAt": "2026-12-18T03:00:00.000Z" }
+  },
+  "quotation.follow_up_due": {
+    "quotationId": "qt_01", "code": "SPH/2026/12/0007", "title": "Pengadaan laptop kantor", "stage": "sent_3d",
+    "sentDate": "2026-12-08", "daysSinceSent": 3, "validUntil": "2026-12-25", "daysLeft": 14,
+    "grandTotal": 16650000000, "currencyCode": "IDR", "customer": { "id": "cus_01", "name": "PT Contoh Maju" },
+    "owner": { "userId": "usr_01", "name": "Sari", "phone": "081200000001", "email": "sari@example.com" }
+  },
+  "invoice.issued": {
+    "invoiceId": "inv_01", "code": "INV/2026/12/0010", "title": "Laptop kantor (20 unit)",
+    "customer": { "id": "cus_01", "code": "C-001", "name": "PT Contoh Maju", "email": "keuangan@example.com", "phone": "021-5550000", "whatsapp": "081200000099" },
+    "orderCode": "SO/2026/12/0004", "issueDate": "2026-12-11", "dueDate": "2027-01-10",
+    "grandTotal": 16650000000, "outstandingTotal": 16650000000, "currencyCode": "IDR"
+  },
+  "receipt.recorded": {
+    "receiptId": "rc_01", "code": "KW/2026/12/0002", "receivedDate": "2026-12-11", "amount": 16650000000,
+    "withholdingAmount": 30000000, "method": "transfer", "currencyCode": "IDR",
+    "invoice": { "id": "inv_01", "code": "INV/2026/12/0010", "status": "paid", "grandTotal": 16650000000, "paidTotal": 16650000000, "outstandingTotal": 0 },
+    "customer": { "id": "cus_01", "code": "C-001", "name": "PT Contoh Maju", "email": "keuangan@example.com", "phone": "021-5550000", "whatsapp": "081200000099" }
+  },
+  "license.due": {
+    "contractId": "ct_01", "code": "KTR/2026/0005", "threshold": 30, "stage": "ending", "daysLeft": 30,
+    "endDate": "2027-01-10", "graceEndsOn": "2027-01-24", "application": { "code": "POS", "name": "Aplikasi Kasir" },
+    "packageName": "Paket Bisnis", "orderId": "so_02",
+    "customer": { "id": "cus_03", "name": "Toko Berkah", "email": "berkah@example.com", "phone": null, "whatsapp": "081200000077" }
+  },
+  "service_ticket.updated": {
+    "ticketId": "tk_01", "code": "TKT/2026/12/0031", "change": "created", "status": "open",
+    "customer": { "id": "cus_01", "name": "PT Contoh Maju", "phone": "021-5550000", "whatsapp": "081200000099", "email": "it@example.com" },
+    "reporterName": "Budi", "reporterContact": "081200000088", "channel": "whatsapp",
+    "complaint": "Printer tidak bisa mencetak", "inWarranty": true, "assignee": null,
+    "resolution": null, "serviceCost": 0, "reportedAt": "2026-12-11T02:30:00.000Z"
+  },
+  "supplier_bill.recorded": {
+    "billId": "sb_01", "code": "BILL/2026/12/0004", "supplierInvoiceNumber": "INV-DIST-889", "purchaseOrderId": "po_01",
+    "status": "open", "billDate": "2026-12-01", "dueDate": "2026-12-31", "grandTotal": 9000000000, "paidTotal": 0,
+    "outstandingTotal": 9000000000, "currencyCode": "IDR",
+    "supplier": { "id": "sup_01", "code": "S-001", "name": "PT Distributor Jaya", "phone": "021-7770000", "email": "ar@example.com", "picName": "Rina", "picPhone": "081200000055" },
+    "recordedBy": "usr_02"
+  },
+  "supplier_bill.due": {
+    "billId": "sb_02", "code": "BILL/2026/11/0019", "supplierInvoiceNumber": "INV-DIST-801", "purchaseOrderId": "po_02",
+    "status": "open", "billDate": "2026-11-01", "dueDate": "2026-12-08", "grandTotal": 5000000000, "paidTotal": 1000000000,
+    "outstandingTotal": 4000000000, "currencyCode": "IDR",
+    "supplier": { "id": "sup_01", "code": "S-001", "name": "PT Distributor Jaya", "phone": "021-7770000", "email": "ar@example.com", "picName": "Rina", "picPhone": "081200000055" },
+    "threshold": 0, "stage": "overdue", "daysLeft": -3
+  },
+  "purchase_return.updated": {
+    "returnId": "pr_01", "code": "RB/2026/12/0002", "change": "shipped", "status": "shipped", "returnDate": "2026-12-11",
+    "reason": "Unit cacat", "rejectionReason": null, "cancelledReason": null, "goodsReceiptCode": "GR/2026/12/0003",
+    "purchaseOrderCode": "PO/2026/12/0002",
+    "supplier": { "id": "sup_01", "code": "S-001", "name": "PT Distributor Jaya", "phone": "021-7770000", "email": "ar@example.com", "picName": "Rina", "picPhone": "081200000055", "picEmail": "rina@example.com" },
+    "lines": [{ "sku": "LP-14", "name": "Laptop 14 inci", "unit": "unit", "quantity": 1, "serialNumbers": ["SN123"] }],
+    "totalAmount": 800000000, "currencyCode": "IDR", "actorUserId": "usr_02"
+  },
+  "sales_return.updated": {
+    "returnId": "sr_01", "code": "RJ/2026/12/0001", "change": "approved", "status": "approved", "returnDate": "2026-12-11",
+    "reason": "Salah tipe", "deliveryNoteCode": "SJ/2026/12/0005", "orderCode": "SO/2026/12/0004",
+    "customer": { "id": "cus_01", "name": "PT Contoh Maju", "phone": "021-5550000", "whatsapp": "081200000099", "email": "it@example.com" },
+    "lines": [{ "sku": "MS-01", "name": "Mouse nirkabel", "unit": "pcs", "quantity": 2, "condition": "baik" }],
+    "totalAmount": 30000000, "currencyCode": "IDR", "actorUserId": "usr_03"
+  }
+}

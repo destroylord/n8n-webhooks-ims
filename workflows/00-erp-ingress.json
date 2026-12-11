@@ -1,0 +1,569 @@
+{
+  "id": "erpIngressMain01",
+  "name": "00 ERP Ingress (webhook)",
+  "description": "Menerima webhook ERP, verifikasi HMAC, dedup, balas cepat, teruskan async.",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Penerima webhook ERP\nURL produksi: `https://<N8N_HOST>/webhook/erp-events`\n\n1. Verifikasi HMAC dari **raw body** + timestamp ±5 menit → 401 bila gagal\n2. Catat `X-Webhook-Id` (Postgres) → event ganda tetap 200 tanpa diproses\n3. Balas 200 secepatnya, lalu teruskan async ke workflow grup\n4. `webhook.test` → 200 tanpa pesan",
+        "width": 520,
+        "height": 240
+      },
+      "id": "b24eecb9-bc92-4e33-a655-2167ea86917c",
+      "name": "Catatan",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "erp-events",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "c48a8c68-9693-4c3a-afd9-39fc3a9fc07f",
+      "name": "Webhook ERP",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "69a8079c-b96e-4ed3-a96e-81ac54c33522"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Node \"Verifikasi tanda tangan\" (workflow 00 Ingress).\n// Memverifikasi X-Webhook-Signature dari RAW body (bukan JSON hasil parse ulang),\n// perbandingan constant-time, toleransi timestamp 5 menit.\n// Membutuhkan env n8n: NODE_FUNCTION_ALLOW_BUILTIN=crypto dan\n// N8N_BLOCK_ENV_ACCESS_IN_NODE=false (untuk membaca ERP_WEBHOOK_SECRET).\nconst crypto = require('crypto');\n\nconst TOLERANCE_MS = Number($env.ERP_WEBHOOK_TOLERANCE_MS || 5 * 60 * 1000);\nconst GROUPS = {\n  lead: 'sales', quotation: 'sales',\n  invoice: 'finance', receipt: 'finance', supplier_bill: 'finance',\n  service_ticket: 'service', license: 'service',\n  purchase_return: 'returns', sales_return: 'returns',\n  n8n: 'system',\n};\n\nconst item = $input.first();\nconst h = item.json.headers || {};\nconst fail = (status, reason) => [{ json: { ok: false, status, reason } }];\n\n// Rahasia boleh lebih dari satu (dipisah koma) untuk rotasi tanpa downtime.\nconst secrets = String($env.ERP_WEBHOOK_SECRET || '').split(',').map((s) => s.trim()).filter(Boolean);\nif (!secrets.length) return fail(500, 'webhook_secret_not_configured');\n\n// Raw body dari opsi \"Raw Body\" node Webhook (properti biner \"data\").\nlet raw = null;\nconst bin = item.binary && item.binary.data;\nif (bin && typeof bin.data === 'string' && bin.data.length && !bin.id) {\n  raw = Buffer.from(bin.data, 'base64');\n} else if (bin) {\n  const hp = (typeof helpers !== 'undefined' && helpers) || this.helpers;\n  raw = Buffer.from(await hp.getBinaryDataBuffer(0, 'data'));\n}\nif (!raw || !raw.length) return fail(400, 'empty_body');\n\nconst ts = String(h['x-webhook-timestamp'] || '');\nconst sig = String(h['x-webhook-signature'] || '');\nif (!/^\\d{10,16}$/.test(ts) || !sig.startsWith('sha256=')) return fail(401, 'missing_signature');\nif (Math.abs(Date.now() - Number(ts)) > TOLERANCE_MS) return fail(401, 'timestamp_out_of_range');\n\nconst given = Buffer.from(sig.slice(7).trim().toLowerCase(), 'utf8');\nlet valid = false;\nfor (const secret of secrets) {\n  const expected = Buffer.from(\n    crypto.createHmac('sha256', secret).update(Buffer.concat([Buffer.from(ts + '.', 'utf8'), raw])).digest('hex'),\n    'utf8',\n  );\n  if (given.length === expected.length && crypto.timingSafeEqual(given, expected)) valid = true;\n}\nif (!valid) return fail(401, 'invalid_signature');\n\nlet event;\ntry { event = JSON.parse(raw.toString('utf8')); } catch (e) { return fail(400, 'invalid_json'); }\nif (!event || typeof event !== 'object' || typeof event.topic !== 'string') return fail(400, 'invalid_event');\n\nconst eventId = String(h['x-webhook-id'] || event.id || '').slice(0, 200);\nif (!eventId) return fail(400, 'missing_event_id');\n\nconst topic = event.topic;\nlet group = null;\nif (topic === 'webhook.test') group = 'test';\nelse if (topic === 'n8n.selftest') group = 'system';\nelse group = GROUPS[topic.split('.')[0]] || null;\n\nreturn [{\n  json: {\n    ok: true, status: 200, reason: null, eventId, topic, group,\n    event: { id: eventId, topic, version: event.version, occurredAt: event.occurredAt, aggregate: event.aggregate || null, data: event.data || {} },\n  },\n}];\n"
+      },
+      "id": "5d1562ed-640a-43a5-a7b8-4d0c6400f114",
+      "name": "Verifikasi tanda tangan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2d76f0e2-a906-469c-a871-056629de8c9f",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3e1152a6-a897-4adb-a1c5-1396478bb639",
+      "name": "Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: $json.reason }) }}",
+        "options": {
+          "responseCode": "={{ $json.status }}"
+        }
+      },
+      "id": "e8f67097-1570-47ff-aca2-35fffa0ecd7b",
+      "name": "Tolak",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH ins AS (\n  INSERT INTO automation.processed_events (event_id, topic) VALUES ($1, $2)\n  ON CONFLICT (event_id) DO NOTHING RETURNING 1\n)\nSELECT EXISTS (SELECT 1 FROM ins) AS is_new;",
+        "options": {
+          "queryReplacement": "={{ [$json.eventId, $json.topic] }}"
+        }
+      },
+      "id": "11d91228-a23f-4fe6-a459-6ef846220a92",
+      "name": "Tandai event (dedup)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        660,
+        -100
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "credAutomationDb",
+          "name": "Automation DB (Postgres)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, id: $('Verifikasi tanda tangan').first().json.eventId, duplicate: !$json.is_new }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "13976e39-a996-4c31-a00c-a1890480cfd9",
+      "name": "Terima (200)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Setelah membalas ERP: hanya event baru dengan grup dikenal yang diteruskan.\nconst v = $('Verifikasi tanda tangan').first().json;\nconst isNew = $('Tandai event (dedup)').first().json.is_new === true;\nif (!isNew || !v.group || v.group === 'test') return [];\nreturn [{ json: { ...v.event, group: v.group } }];"
+      },
+      "id": "80045f33-74ee-4337-a15d-89a73b9981ce",
+      "name": "Siapkan dispatch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "e9494c34-2400-4ecd-a316-2dda8b28757a",
+                    "leftValue": "={{ $json.group }}",
+                    "rightValue": "sales",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "sales"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "0ff9aa72-deef-4f34-a1f3-3e6cf0e7d6b1",
+                    "leftValue": "={{ $json.group }}",
+                    "rightValue": "finance",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "finance"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "61afb6cf-5a73-4d05-a67c-6cb13c9ef4b7",
+                    "leftValue": "={{ $json.group }}",
+                    "rightValue": "service",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "service"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "6ef3a1ab-929b-4c58-a39e-8eb39d1f839c",
+                    "leftValue": "={{ $json.group }}",
+                    "rightValue": "returns",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "returns"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "df4c698e-b0c8-4216-a1ca-0220dc9fe3c2",
+                    "leftValue": "={{ $json.group }}",
+                    "rightValue": "system",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "system"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "40a6f1fc-df22-4afb-abd2-67a9b89880aa",
+      "name": "Pilih grup",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1320,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "erpGroupSales001",
+          "mode": "id",
+          "cachedResultName": "10 Penjualan (prospek & SPH)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "73c6b5ed-8081-4e05-adda-710174787c1b",
+      "name": "Teruskan: 10 Penjualan (prospek & SPH)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1580,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "erpGroupFinance1",
+          "mode": "id",
+          "cachedResultName": "20 Keuangan (faktur, pembayaran, tagihan pemasok)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "3dd0624a-bd4d-4e85-a768-8439be07eb72",
+      "name": "Teruskan: 20 Keuangan (faktur, pembayaran, tagihan pemasok)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1580,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "erpGroupService1",
+          "mode": "id",
+          "cachedResultName": "30 Layanan (tiket & lisensi)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "90f24337-bb4c-4f05-a28d-bf829ee3457a",
+      "name": "Teruskan: 30 Layanan (tiket & lisensi)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1580,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "erpGroupReturns1",
+          "mode": "id",
+          "cachedResultName": "40 Retur (pembelian & penjualan)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "afc82a78-2d3d-4dad-a1ad-de83d2e2e050",
+      "name": "Teruskan: 40 Retur (pembelian & penjualan)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1580,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "erpGroupSystem01",
+          "mode": "id",
+          "cachedResultName": "50 Sistem (pesan uji)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "01044665-67d9-418e-a78b-e0a2d4b75fa0",
+      "name": "Teruskan: 50 Sistem (pesan uji)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1580,
+        240
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook ERP": {
+      "main": [
+        [
+          {
+            "node": "Verifikasi tanda tangan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifikasi tanda tangan": {
+      "main": [
+        [
+          {
+            "node": "Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid?": {
+      "main": [
+        [
+          {
+            "node": "Tandai event (dedup)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tolak",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tandai event (dedup)": {
+      "main": [
+        [
+          {
+            "node": "Terima (200)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Terima (200)": {
+      "main": [
+        [
+          {
+            "node": "Siapkan dispatch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Siapkan dispatch": {
+      "main": [
+        [
+          {
+            "node": "Pilih grup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pilih grup": {
+      "main": [
+        [
+          {
+            "node": "Teruskan: 10 Penjualan (prospek & SPH)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Teruskan: 20 Keuangan (faktur, pembayaran, tagihan pemasok)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Teruskan: 30 Layanan (tiket & lisensi)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Teruskan: 40 Retur (pembelian & penjualan)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Teruskan: 50 Sistem (pesan uji)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

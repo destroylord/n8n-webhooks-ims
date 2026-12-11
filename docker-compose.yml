@@ -1,0 +1,140 @@
+# n8n + Postgres + Caddy (HTTPS otomatis) [+ WAHA bila WA_PROVIDER=waha].
+# Semua nilai rahasia berasal dari file .env (tidak ikut repo). Lihat .env.example.
+#
+#   docker compose up -d                        # n8n, postgres, caddy
+#   docker compose --profile waha up -d         # + WAHA
+#   docker compose --profile setup run --rm n8n-import   # impor kredensial + workflow
+
+x-n8n-db: &n8n-db
+  DB_TYPE: postgresdb
+  DB_POSTGRESDB_HOST: postgres
+  DB_POSTGRESDB_PORT: 5432
+  DB_POSTGRESDB_DATABASE: ${POSTGRES_DB}
+  DB_POSTGRESDB_USER: ${POSTGRES_USER}
+  DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD}
+  N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+  GENERIC_TIMEZONE: Asia/Jakarta
+  TZ: Asia/Jakarta
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      TZ: Asia/Jakarta
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  n8n:
+    image: n8nio/n8n:${N8N_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *n8n-db
+      N8N_HOST: ${N8N_HOST}
+      N8N_PORT: 5678
+      N8N_PROTOCOL: ${N8N_PROTOCOL:-https}
+      N8N_WEBHOOK_URL: ${N8N_PROTOCOL:-https}://${N8N_HOST}/
+      N8N_PROXY_HOPS: 1
+      N8N_SECURE_COOKIE: ${N8N_SECURE_COOKIE:-true}
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      # Node Code: izinkan modul crypto (verifikasi HMAC) dan baca $env
+      # (ERP_WEBHOOK_SECRET, WA_PROVIDER, dst.). Kredensial API tetap disimpan
+      # sebagai Credential n8n terenkripsi, bukan env.
+      NODE_FUNCTION_ALLOW_BUILTIN: crypto
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      # Data eksekusi berisi nomor telepon pelanggan: simpan maksimal 7 hari.
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: 168
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: ${EXECUTIONS_DATA_SAVE_ON_SUCCESS:-all}
+      N8N_LOG_LEVEL: ${N8N_LOG_LEVEL:-info}
+      # Dibaca workflow
+      ERP_WEBHOOK_SECRET: ${ERP_WEBHOOK_SECRET}
+      WA_PROVIDER: ${WA_PROVIDER:-dryrun}
+      WAHA_URL: ${WAHA_URL:-http://waha:3000}
+      WAHA_SESSION: ${WAHA_SESSION:-default}
+      META_GRAPH_VERSION: ${META_GRAPH_VERSION:-v21.0}
+      META_PHONE_NUMBER_ID: ${META_PHONE_NUMBER_ID:-}
+    volumes:
+      - n8n_data:/home/node/.n8n
+    expose:
+      - "5678"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - n8n
+    environment:
+      N8N_HOST: ${N8N_HOST}
+      ACME_EMAIL: ${ACME_EMAIL}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  waha:
+    image: devlikeapro/waha:${WAHA_VERSION:-latest}
+    profiles: ["waha"]
+    restart: unless-stopped
+    environment:
+      WAHA_API_KEY: ${WAHA_API_KEY}
+      WAHA_DASHBOARD_USERNAME: ${WAHA_DASHBOARD_USERNAME:-admin}
+      WAHA_DASHBOARD_PASSWORD: ${WAHA_DASHBOARD_PASSWORD}
+      WHATSAPP_SWAGGER_USERNAME: ${WAHA_DASHBOARD_USERNAME:-admin}
+      WHATSAPP_SWAGGER_PASSWORD: ${WAHA_DASHBOARD_PASSWORD}
+      WHATSAPP_DEFAULT_ENGINE: ${WAHA_ENGINE:-WEBJS}
+      WAHA_PRINT_QR: "false"
+      TZ: Asia/Jakarta
+    volumes:
+      - waha_sessions:/app/.sessions
+    # Hanya di localhost server. Buka dashboard lewat tunnel SSH:
+    #   ssh -L 3000:127.0.0.1:3000 user@server  lalu http://localhost:3000
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  # Sekali jalan: impor kredensial (dari .env) + workflow, lalu publish.
+  n8n-import:
+    image: n8nio/n8n:${N8N_VERSION:-latest}
+    profiles: ["setup"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "/setup/import.sh"]
+    environment:
+      <<: *n8n-db
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      WAHA_API_KEY: ${WAHA_API_KEY:-}
+      META_ACCESS_TOKEN: ${META_ACCESS_TOKEN:-}
+      PUBLISH_WORKFLOWS: ${PUBLISH_WORKFLOWS:-true}
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./workflows:/workflows:ro
+      - ./docker/import.sh:/setup/import.sh:ro
+      - ./docker/make-credentials.cjs:/setup/make-credentials.cjs:ro
+
+volumes:
+  postgres_data:
+  n8n_data:
+  caddy_data:
+  caddy_config:
+  waha_sessions:

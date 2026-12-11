@@ -1,0 +1,13 @@
+{
+  "name": "entragate-n8n-automation",
+  "private": true,
+  "type": "module",
+  "description": "Otomasi n8n (WhatsApp) untuk event ERP Entragate - CV Inti Multi Solusi",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "build": "node scripts/build-workflows.ts",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "send-test-event": "node scripts/send-test-event.ts",
+    "check": "node scripts/send-test-event.ts --check"
+  }
+}
